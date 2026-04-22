@@ -1,0 +1,285 @@
+================================================================================
+  CONCEPT
+================================================================================
+
+A reusable file-explorer sidebar component for Quartz projects. Renders a
+scrollable tree of folders and files, supports click-to-expand folders,
+click-to-open files via callback, hover highlighting, and hot-reload of
+settings from source. Can scan a real project directory or fall back to a
+built-in default JSON tree.
+
+================================================================================
+  CANVAS VARS
+================================================================================
+
+None — all state lives in Shared<State>.
+
+================================================================================
+  PREFERENCES  (src/preferences.rs)
+================================================================================
+
+ExplorerSettings  (struct, Clone)
+  x                f32     Left edge of the panel on the canvas.
+  y                f32     Top edge of the panel.
+  w                f32     Requested panel width (clamped to min/max).
+  project_root     String  Absolute path to scan. Empty = use DEFAULT_JSON.
+  row_height       f32     Height of each tree row. Default 52.0.
+  indent           f32     Pixels of indent per depth level. Default 32.0.
+  pad_left         f32     Left padding before text. Default 24.0.
+  arrow_pad        f32     Gap between text and chevron. Default 24.0.
+  arrow_size       f32     Font size of chevron icon. Default 14.0.
+  chevron_w        f32     Reserved width for chevron column. Default 30.0.
+  min_width        f32     Minimum panel width. Default 200.0.
+  max_width        f32     Maximum panel width. Default f32::INFINITY.
+  max_depth        usize   Depth at which breadcrumb prefix kicks in. Default 2.
+  font_size        f32     Folder label font size. Default 16.0.
+  file_size        f32     File label font size. Default 13.0.
+  char_w_folder    f32     Approximate char width for folder truncation. Default 10.8.
+  char_w_file      f32     Approximate char width for file truncation. Default 9.6.
+  scroll_speed     f32     Scroll delta multiplier. Default 1.0.
+  scroll_speed_max f32     Maximum scroll step per event. Default 50.0.
+  color_bg         String  Background hex colour. Default "#000000".
+  color_text       String  Folder and highlighted file colour. Default "#ffffff".
+  color_file       String  Unselected file colour. Default "#888888".
+  color_crumb      String  Breadcrumb prefix colour. Default "#555555".
+  max_slots        usize   Maximum number of row GameObjects. Default 120.
+  tree_file        String  Unused slot for future external tree source.
+
+  Helpers:
+    effective_w() -> f32   w.clamp(min_width, max_width)
+    bg()    -> Color
+    text()  -> Color
+    file()  -> Color
+    crumb() -> Color
+
+  Implements FromSource — hot-reloads from src/lib.rs via watch_source.
+
+================================================================================
+  INTERNAL TYPES  (src/explorer/)
+================================================================================
+
+--------------------------------------------------------------------------------
+  explorer/tree.rs
+--------------------------------------------------------------------------------
+
+DEFAULT_JSON  &str
+  Fallback tree used when project_root is empty. Shows a sample project layout.
+
+NodeKind  (enum, Clone, Debug)
+  File
+  Folder { children: Vec<TreeNode>, open: bool }
+
+TreeNode  (struct, Clone, Debug)
+  name   String
+  kind   NodeKind
+  depth  usize
+
+  parse(json) -> Vec<TreeNode>
+    Entry point. Parses a JSON object into a tree. Sorts folders before files.
+
+  parse_children(json, depth) -> Vec<TreeNode>
+    Parses a JSON object's children block recursively.
+
+  toggle(nodes, path)
+    Flips the open state of the folder at the given index path.
+
+  scan_directory(root, depth) -> Vec<TreeNode>
+    Recursively reads the filesystem. Skips hidden files and common
+    build/tool directories (target, node_modules, .git, etc).
+    Sorts folders before files alphabetically.
+
+  balanced(s) -> &str   (internal)
+    Finds the end of a balanced {} block in a JSON string.
+
+--------------------------------------------------------------------------------
+  explorer/row.rs
+--------------------------------------------------------------------------------
+
+fa  (module)
+  RIGHT  &str   FontAwesome right-chevron glyph.
+  DOWN   &str   FontAwesome down-chevron glyph.
+
+Row  (struct, Clone)
+  name       String
+  depth      usize
+  is_folder  bool
+  is_open    bool
+  path       Vec<usize>    Index path from root to this node (for toggle).
+  ancestors  Vec<String>   Parent names for breadcrumb construction.
+
+  flatten(nodes, prefix, parent_names, out)
+    Recursively flattens a tree into a Vec<Row> in display order.
+    Open folders include their children; closed folders do not.
+
+  full_path() -> String
+    Returns "ancestors.join("/")/name" for use as a relative path.
+
+  nl(i) -> String   "explorer_lb{i}" — label GameObject name for slot i.
+  na(i) -> String   "explorer_ar{i}" — arrow GameObject name for slot i.
+
+RowLayout  (struct)
+  label_x     f32             Absolute X for the label text object.
+  label_avail f32             Available width for truncation.
+  arrow_x     Option<f32>     X for the chevron, None if no room.
+
+  compute(s, depth, is_folder) -> RowLayout
+    Calculates label and arrow positions from settings and depth.
+
+truncate(text, max_px, char_w) -> String
+  Truncates to fit max_px, appending "…" if needed.
+
+mk_text(text, font, color, size, lh) -> Text
+  Single-span plain text.
+
+mk_text_two_span(dim, bright, font, dim_color, bright_color, size, lh) -> Text
+  Two-span text for breadcrumb prefix (dim) + name (bright).
+
+folder_text(row, font, s, avail) -> Text
+  Builds the label for a folder row, including breadcrumb prefix if depth
+  exceeds max_depth.
+
+file_text(row, font, color, s, avail) -> Text
+  Builds the label for a file row, same breadcrumb logic as folder_text.
+
+arrow_text(glyph, font, color, size) -> Text
+  Single-span chevron text for open/closed folder indicator.
+
+solid(w, h, col) -> Image
+  Creates a 1x1 pixel solid-colour image stretched to (w, h).
+
+--------------------------------------------------------------------------------
+  explorer/state.rs
+--------------------------------------------------------------------------------
+
+State  (pub)
+  tree          Vec<TreeNode>    Live tree model.
+  rows          Vec<Row>         Flattened display list, rebuilt on toggle.
+  scroll_y      f32              Current vertical scroll offset.
+  scroll_max    f32              Maximum scroll offset.
+  dirty_scroll  bool             Reposition rows next tick.
+  dirty_tree    bool             Rebuild row objects next tick.
+  dirty_hover   bool             Recolor file rows next tick.
+  last_vh       f32              Last known panel height.
+  last_x/y/w    f32              Last known panel bounds.
+  hovered       Option<usize>    Row index under mouse, or None.
+  selected      Option<Vec<usize>>  Path of the selected file.
+  project_root  String           Absolute path of the project root.
+
+  from_tree(tree, project_root) -> State
+  rebuild_rows()          Clears and re-flattens rows, sets dirty_tree.
+  rescan()                Re-scans project_root from disk, rebuilds.
+  is_selected(i) -> bool
+  update_scroll_max(vh, row_height)
+  scroll_by(delta, speed_max)    Clamps and updates scroll_y, sets dirty_scroll.
+  hover(x, y, s)          Updates hovered, sets dirty_hover if changed.
+  click(x, y, s) -> Option<String>
+    Toggles folders or returns the absolute path of a clicked file.
+
+--------------------------------------------------------------------------------
+  explorer/mod.rs
+--------------------------------------------------------------------------------
+
+SOURCE_FILE  &str   "src/lib.rs" — watched for hot-reload of ExplorerSettings.
+
+Explorer  (struct, no fields — namespace only)
+
+  create_row_objects(cv, state, settings, fb, fr, fat)
+    Spawns all explorer_lb{i} and explorer_ar{i} GameObjects for visible rows.
+    Uses clip() to constrain to panel bounds.
+
+  remove_row_objects(cv, max_slots)
+    Removes all explorer_lb{i} and explorer_ar{i} up to max_slots.
+
+  reposition_rows(cv, state, s)
+    Updates position and clip of existing row objects after scroll change.
+
+  recolor_files(cv, state, fr, s)
+    Rebuilds drawables for file rows to reflect hover/selection state.
+
+  rebuild_bg(cv, s, vh)
+    Resizes and recolours the explorer_bg GameObject.
+
+  do_resize(cv, state, s, vh, fb, fr, fat)
+    Full rebuild: resets state bounds, rebuilds bg, removes and recreates
+    all row objects. Called from the resize closure in lib.rs.
+
+  watch_source_file(cv, settings)
+    Registers a watch_source on SOURCE_FILE so ExplorerSettings hot-reloads.
+
+================================================================================
+  OBJECTS  (src/objects/)
+================================================================================
+
+--------------------------------------------------------------------------------
+  objects/explorer_obj.rs
+--------------------------------------------------------------------------------
+
+pub fn setup(cv: &mut Canvas, s: &ExplorerSettings, vh: f32)
+
+Builds the background GameObject and adds it to the canvas.
+
+  explorer_bg
+    position  (s.x, s.y)
+    size      (effective_w, vh)
+    tag       "explorer_chrome"
+    image     solid(w, vh, s.bg())
+
+================================================================================
+  LOGIC  (src/logic/)
+================================================================================
+
+--------------------------------------------------------------------------------
+  logic/explorer_obj.rs
+--------------------------------------------------------------------------------
+
+pub fn register(cv, state, settings, fb, fr, fat, on_file_open)
+
+Registers all callbacks. No object construction here.
+
+  on_mouse_press
+    Calls state.click(). If a file path is returned, fires on_file_open callback.
+
+  on_mouse_move
+    Calls state.hover() to update the hovered row.
+
+  on_mouse_scroll
+    Guards: inside panel bounds.
+    Updates scroll_max, then calls state.scroll_by().
+
+  on_update
+    If settings.changed(): rebuilds scroll_max, sets dirty flags, rebuilds bg.
+    If dirty_tree: removes and recreates all row objects.
+    If dirty_scroll: repositions all row objects.
+    If dirty_hover: recolors file rows.
+
+================================================================================
+  LIB  (src/lib.rs)
+================================================================================
+
+Module declarations and re-exports only.
+
+  pub use preferences::ExplorerSettings
+  pub use explorer::state::State as ExplorerState
+
+ExplorerComponent  (pub)
+  settings  Shared<ExplorerSettings>
+  resize    Box<dyn Fn(&mut Canvas, f32, f32, f32, f32)>
+    Closure that updates x/y/w in settings then calls Explorer::do_resize.
+
+pub fn mount(ctx, scene, layer_id, font_bold, font_reg, font_fa,
+             settings, on_file_open) -> ExplorerComponent
+
+  Builds the initial tree (scan or DEFAULT_JSON).
+  Creates State and initialises scroll_max.
+  Calls objects::explorer_obj::setup.
+  Calls Explorer::create_row_objects.
+  Calls Explorer::watch_source_file.
+  Calls logic::explorer_obj::register.
+  Returns ExplorerComponent with a resize closure.
+
+================================================================================
+  RESOURCES
+================================================================================
+
+No resources owned by this crate. Font bytes are passed in by the caller.
+Project root is provided via ExplorerSettings::project_root at runtime.
