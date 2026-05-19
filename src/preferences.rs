@@ -40,24 +40,34 @@ pub struct ExplorerSettings {
     pub w:          f32,
     pub min_width:  f32,
     pub max_width:  f32,
+
     pub project_root: String,
     pub tree_file:    String,
+
     pub row_height: f32,
     pub max_slots:  usize,
     pub max_depth:  usize,
+
     pub indent:    f32,
     pub pad_left:  f32,
+
     pub arrow_pad:  f32,
     pub arrow_size: f32,
     pub chevron_w:  f32,
+
     pub font_size: f32,
     pub file_size: f32,
+
     pub icon_size: f32,
     pub icon_gap:  f32,
+
     pub char_w_folder: f32,
     pub char_w_file:   f32,
+
     pub scroll_speed:     f32,
     pub scroll_speed_max: f32,
+    pub scroll_friction:  f32,
+
     pub color_bg:          String,
     pub color_text:        String,
     pub color_file:        String,
@@ -101,8 +111,9 @@ impl Default for ExplorerSettings {
             char_w_folder: 7.0,
             char_w_file:   6.6,
 
-            scroll_speed:     1.0,
-            scroll_speed_max: 50.0,
+            scroll_speed:     8.0,
+            scroll_speed_max: 400.0,
+            scroll_friction:  0.82,
 
             color_bg:          "#000000".into(),
             color_text:        "#ffffff".into(),
@@ -152,6 +163,7 @@ impl FromSource for ExplorerSettings {
 
             scroll_speed:     src.f32("scroll_speed").unwrap_or(d.scroll_speed),
             scroll_speed_max: src.f32("scroll_speed_max").unwrap_or(d.scroll_speed_max),
+            scroll_friction:  src.f32("scroll_friction").unwrap_or(d.scroll_friction),
 
             color_bg:          src.str("color_bg").unwrap_or(d.color_bg),
             color_text:        src.str("color_text").unwrap_or(d.color_text),

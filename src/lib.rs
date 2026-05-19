@@ -1,5 +1,3 @@
-// lib.rs — Public entry point. Assembles and mounts the explorer component.
-
 pub mod preferences;
 pub mod explorer;
 pub mod components;
@@ -15,15 +13,10 @@ use crate::components::tree::{TreeNode, NodeKind, DEFAULT_TREE_JSON};
 use crate::components::state::ExplorerState as State;
 use crate::explorer::Explorer;
 
-// ── Public API types ──────────────────────────────────────────────────────────
-
 pub struct ExplorerComponent {
     pub settings: Shared<ExplorerSettings>,
-    /// Reposition the panel: `resize(canvas, x, y, width, viewport_height)`.
     pub resize:   Box<dyn Fn(&mut Canvas, f32, f32, f32, f32)>,
 }
-
-// ── mount ─────────────────────────────────────────────────────────────────────
 
 pub fn mount(
     _context:     &mut Context,
@@ -73,8 +66,6 @@ pub fn mount(
     build_component(state, settings, bold, regular, icons)
 }
 
-// ── Background setup ──────────────────────────────────────────────────────────
-
 fn create_background(canvas: &mut Canvas, settings: &ExplorerSettings, viewport_height: f32) {
     use flowmango::GameObject;
     use crate::components::row::solid_color_image;
@@ -88,8 +79,6 @@ fn create_background(canvas: &mut Canvas, settings: &ExplorerSettings, viewport_
     obj.set_image(solid_color_image(width, viewport_height, settings.bg()));
     canvas.add_game_object("explorer_bg".into(), obj);
 }
-
-// ── Event handler wiring ──────────────────────────────────────────────────────
 
 fn register_event_handlers(
     canvas:       &mut Canvas,
@@ -143,26 +132,17 @@ fn register_scroll_handler(
         let s     = settings.get();
         let mouse = canvas.mouse_position();
 
-        let in_panel_x = mouse.map_or(false, |(mx, _)| {
-            mx >= s.x && mx <= s.x + s.effective_w()
-        });
+        let in_panel_x = mouse.map_or(false, |(mx, _)| mx >= s.x && mx <= s.x + s.effective_w());
 
         let (in_panel_y, viewport_h) = {
             let st = state.get();
-            let in_y = mouse.map_or(false, |(_, my)| {
-                my >= s.y && my <= s.y + st.viewport_height
-            });
+            let in_y = mouse.map_or(false, |(_, my)| my >= s.y && my <= s.y + st.viewport_height);
             (in_y, st.viewport_height)
         };
 
         if !in_panel_x || !in_panel_y { return; }
 
         state.get_mut().recalculate_scroll_max(viewport_h, s.row_height);
-
-        // Push an impulse onto the scroll velocity.
-        // scroll_speed scales the raw event delta; scroll_speed_max caps
-        // the total accumulated velocity so a long fast swipe doesn't
-        // overshoot absurdly.
         state.get_mut().push_scroll(dy * s.scroll_speed, s.scroll_speed_max);
     });
 }
@@ -203,8 +183,6 @@ fn register_update_handler(
             Explorer::rebuild_rows(canvas, &state, &s, &bold, &regular, &icons);
         }
 
-        // Advance momentum scroll every tick.
-        // tick_scroll returns true if scroll_y actually moved.
         let momentum_moved = state.get_mut().tick_scroll(s.scroll_friction);
 
         let scroll_dirty = scroll_dirty || state.get().scroll_needs_update || momentum_moved;
@@ -220,8 +198,6 @@ fn register_update_handler(
         }
     });
 }
-
-// ── Private helpers ───────────────────────────────────────────────────────────
 
 fn build_initial_tree(settings: &ExplorerSettings) -> (Vec<TreeNode>, String) {
     if settings.project_root.is_empty() {
