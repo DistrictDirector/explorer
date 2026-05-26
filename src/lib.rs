@@ -49,7 +49,6 @@ pub fn mount(
         state
     };
 
-    Explorer::watch_source_file(canvas, settings.clone());
     create_background(canvas, &settings.get(), viewport_h);
     Explorer::rebuild_rows(canvas, &state, &settings.get(), &bold, &regular, &icons);
 

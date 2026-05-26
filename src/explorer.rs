@@ -534,8 +534,4 @@ impl Explorer {
         Self::rebuild_rows(canvas, state, settings, bold, regular, icons);
         Self::reposition_rows(canvas, state, settings);
     }
-
-    pub fn watch_source_file(canvas: &mut Canvas, settings: Shared<ExplorerSettings>) {
-        canvas.watch_source(SELF_SOURCE_FILE, settings);
-    }
 }
