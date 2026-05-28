@@ -33,7 +33,7 @@ ExplorerSettings  (struct, Clone)
   max_width        f32     Maximum panel width. Default f32::INFINITY.
   max_depth        usize   Depth at which breadcrumb prefix kicks in. Default 2.
   font_size        f32     Folder label font size. Default 16.0.
-  file_size        f32     File label font size. Default 13.0.
+  file_label_size        f32     File label font size. Default 13.0.
   char_w_folder    f32     Approximate char width for folder truncation. Default 10.8.
   char_w_file      f32     Approximate char width for file truncation. Default 9.6.
   scroll_speed     f32     Scroll delta multiplier. Default 1.0.
