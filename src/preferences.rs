@@ -55,8 +55,8 @@ pub struct ExplorerSettings {
     pub arrow_size: f32,
     pub chevron_w: f32,
 
-    pub font_size: f32,
-    pub file_label_size: f32,
+    pub folder_label_font_size: f32,
+    pub file_label_font_size: f32,
 
     pub icon_size: f32,
     pub icon_gap: f32,
@@ -102,8 +102,8 @@ impl Default for ExplorerSettings {
             arrow_size: 10.0,
             chevron_w: 14.0,
 
-            font_size: 12.0,
-            file_label_size: 12.0,
+            folder_label_font_size: 12.0,
+            file_label_font_size: 12.0,
 
             icon_size: 13.0,
             icon_gap: 10.0,
@@ -152,8 +152,10 @@ impl FromSource for ExplorerSettings {
             arrow_size: src.f32("arrow_size").unwrap_or(d.arrow_size),
             chevron_w: src.f32("chevron_w").unwrap_or(d.chevron_w),
 
-            font_size: src.f32("font_size").unwrap_or(d.font_size),
-            file_label_size: src.f32("file_label_size").unwrap_or(d.file_label_size),
+            folder_label_font_size: src.f32("font_size").unwrap_or(d.folder_label_font_size),
+            file_label_font_size: src
+                .f32("file_label_font_size")
+                .unwrap_or(d.file_label_font_size),
 
             icon_size: src.f32("icon_size").unwrap_or(d.icon_size),
             icon_gap: src.f32("icon_gap").unwrap_or(d.icon_gap),

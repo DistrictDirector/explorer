@@ -235,7 +235,11 @@ impl RowRenderer {
         layout: &RowLayout,
         clip: &ClipRect,
     ) {
-        let label_y = Self::vertical_center(row_top, settings.row_height, settings.font_size);
+        let label_y = Self::vertical_center(
+            row_top,
+            settings.row_height,
+            settings.folder_label_font_size,
+        );
         let name = Row::label_object_name(index);
         let text_max_px = if layout.arrow_x.is_some() {
             (layout.available_width - settings.chevron_w - settings.arrow_pad).max(0.0)
@@ -271,7 +275,8 @@ impl RowRenderer {
         } else {
             settings.file()
         };
-        let label_y = Self::vertical_center(row_top, settings.row_height, settings.file_label_size);
+        let label_y =
+            Self::vertical_center(row_top, settings.row_height, settings.file_label_font_size);
         let name = Row::label_object_name(index);
         let text = file_label_text(row, regular, color, settings, layout.available_width);
         let mut obj = GameObject::build(&name)
@@ -326,9 +331,9 @@ impl RowRenderer {
         clip: &ClipRect,
     ) {
         let text_size = if row.is_folder {
-            settings.font_size
+            settings.folder_label_font_size
         } else {
-            settings.file_label_size
+            settings.file_label_font_size
         };
         let label_y = Self::vertical_center(row_top, settings.row_height, text_size);
         if let Some(obj) = canvas.get_game_object_mut(&Row::label_object_name(index)) {
