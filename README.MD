@@ -71,8 +71,8 @@ Call this from your layout update loop whenever the panel dimensions change. The
 let settings = Shared::new(ExplorerSettings {
     row_height:   52.0,
     indent:       32.0,      // pixels per depth level
-    font_size:    16.0,      // folder labels
-    file_size:    13.0,      // file labels
+    folder_label_font_size:    16.0,      // folder labels
+    file_label_font_size:    13.0,      // file labels
     max_depth:    2,         // depth before breadcrumb prefix kicks in
     color_bg:     "#0d0d0d".to_string(),
     color_text:   "#ffffff".to_string(),
