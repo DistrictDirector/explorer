@@ -189,7 +189,7 @@ pub fn folder_label_text(
     settings: &ExplorerSettings,
     max_px: f32,
 ) -> Text {
-    let line_height = settings.folder_label_font_size * 1.4;
+    let line_height = settings.font_size * 1.4;
     let prefix = breadcrumb_prefix(row, settings.max_depth);
     let name_with_slash = format!("{}/", row.name);
 
@@ -199,7 +199,7 @@ pub fn folder_label_text(
             &label,
             font,
             settings.text(),
-            settings.folder_label_font_size,
+            settings.font_size,
             line_height,
         );
     }
@@ -210,7 +210,7 @@ pub fn folder_label_text(
         font,
         settings.crumb(),
         settings.text(),
-        settings.folder_label_font_size,
+        settings.font_size,
         line_height,
         max_px,
         settings.char_w_folder,
@@ -224,18 +224,12 @@ pub fn file_label_text(
     settings: &ExplorerSettings,
     max_px: f32,
 ) -> Text {
-    let line_height = settings.file_label_font_size * 1.4;
+    let line_height = settings.font_size * 1.4;
     let prefix = breadcrumb_prefix(row, settings.max_depth);
 
     if prefix.is_empty() {
         let label = truncate_to_width(&row.name, max_px, settings.char_w_file);
-        return single_span_text(
-            &label,
-            font,
-            color,
-            settings.file_label_font_size,
-            line_height,
-        );
+        return single_span_text(&label, font, color, settings.font_size, line_height);
     }
 
     two_span_text_truncated(
@@ -244,7 +238,7 @@ pub fn file_label_text(
         font,
         settings.crumb(),
         color,
-        settings.file_label_font_size,
+        settings.font_size,
         line_height,
         max_px,
         settings.char_w_file,
@@ -381,4 +375,3 @@ fn two_span_text_truncated(
         None,
     )
 }
-
